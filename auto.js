@@ -22,8 +22,8 @@
     return T.canvas;
   };
 
-  // Read the things to collect from the game's save requests: weather tokens and fall leaves.
-  const WANT = t => String(t).startsWith('currency-') || /^FallLeaves[123]$/.test(t);
+  // Read the things to collect from the game's save requests: weather tokens, fall leaves and winter kindling.
+  const WANT = t => String(t).startsWith('currency-') || /^FallLeaves[123]$/.test(t) || /^WinterTwigs[1-4]$/.test(t);
   const pick = g => [...(g[28] || []), ...(g[29] || [])].filter(i => WANT(i[2])).map(i => ({ id: i[0], gx: i[1][0], gy: i[1][1], type: i[2] }));
   const read = body => {
     try {
@@ -57,7 +57,7 @@
 
   // World (x, y, z) to page pixels, through the game's camera.
   function screen(t) {
-    const h = /^FallLeaves/.test(t.type || '') ? 0.3 : t.type === 'sparkle' ? 0.6 : 1.0; // leaves are low, tokens float
+    const h = /^(FallLeaves|WinterTwigs)/.test(t.type || '') ? 0.3 : t.type === 'sparkle' ? 0.6 : 1.0; // leaves and kindling are low, tokens float
     const c = T.camera, r = T.canvas.getBoundingClientRect();
     const v = new THREE.Vector3(t.gx, h, t.gy).project(c); // tokens span 0.5 to 1.5 above (gx, gy)
     return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, r };
@@ -87,12 +87,12 @@
   // ---- Options (remembered in this browser) ----
   const KINDS = [
     ['sky', 'Day tokens'], ['night', 'Night tokens'], ['rain', 'Rain tokens'], ['snow', 'Snow tokens'],
-    ['leaves', 'Fall leaves'], ['sparkle', 'Surprise sparkles']
+    ['leaves', 'Fall leaves'], ['twigs', 'Winter kindling'], ['sparkle', 'Surprise sparkles']
   ];
-  const opts = { sky: true, night: true, rain: true, snow: true, leaves: true, sparkle: true, pan: true };
+  const opts = { sky: true, night: true, rain: true, snow: true, leaves: true, twigs: true, sparkle: true, pan: true };
   try { Object.assign(opts, JSON.parse(localStorage.getItem('froggyAutoOpts') || '{}')); } catch {}
   const save = () => { try { localStorage.setItem('froggyAutoOpts', JSON.stringify(opts)); } catch {} };
-  const kindOf = t => t.type === 'sparkle' ? 'sparkle' : /^FallLeaves/.test(t.type) ? 'leaves' : String(t.type).replace('currency-', '');
+  const kindOf = t => t.type === 'sparkle' ? 'sparkle' : /^FallLeaves/.test(t.type) ? 'leaves' : /^WinterTwigs/.test(t.type) ? 'twigs' : String(t.type).replace('currency-', '');
   const counts = {};
 
   // ---- Panel, top right ----
